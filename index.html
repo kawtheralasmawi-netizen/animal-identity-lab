@@ -1,0 +1,48 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مختبر الهويات الحيوانية – شيفرة الحيوان</title>
+<style>
+:root{--bg:#04201f;--t:#19e3c3;--g:#7dff8a;--au:#ffc83d;--glass:rgba(4,36,36,.78);--ink:#eafff8}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:600 clamp(17px,2.4vw,22px)/1.6 "Tajawal","Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+#top{position:fixed;top:0;inset-inline:0;display:flex;gap:8px;align-items:center;padding:max(8px,env(safe-area-inset-top)) 10px 8px;pointer-events:none;flex-wrap:wrap}
+#top>*{pointer-events:auto}
+.logo{font-weight:800;color:var(--au);text-shadow:0 0 12px #ffc83d88;margin-inline-end:auto;font-size:.9em}
+#slots{display:flex;gap:6px;direction:rtl}
+.slot{width:38px;height:42px;border-radius:10px;border:2px solid var(--t);display:grid;place-items:center;background:var(--glass);font-size:1.15em}
+.slot.on{border-color:var(--au);color:var(--au);box-shadow:0 0 14px #ffc83daa;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+.ib{min-width:44px;height:44px;border-radius:50%;border:2px solid var(--t);background:var(--glass)}
+#vol{width:70px;accent-color:var(--t)}
+#bubble{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 58px);inset-inline:10px;margin:auto;max-width:640px;padding:10px 16px;border-radius:20px;background:var(--glass);border:2px solid var(--t);box-shadow:0 0 24px #19e3c355;text-align:center;transition:.3s}
+#bubble.bad{border-color:#ff7a5c;box-shadow:0 0 24px #ff7a5c66}#bubble.ok{border-color:var(--g)}
+#panel{position:fixed;bottom:0;inset-inline:0;max-height:44vh;overflow:auto;padding:12px 14px max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#031a1aee 70%,#031a1a00);touch-action:pan-y}
+#panel:empty{display:none}
+h2{margin:0 0 8px;font-size:1em;color:var(--au)}
+.tools,.tray,.opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tool,.opt,.grp{flex:1 1 130px;min-height:64px;border-radius:16px;border:2px solid var(--c,var(--t));background:var(--glass);padding:6px 10px;transition:.2s}
+.tool b{display:block;font-size:1.5em}.tool.done{background:#19e3c333}.tool:active,.grp:active{transform:scale(.95)}
+.grp[disabled]{opacity:.25}.opt.on{background:#ffc83d44;border-color:var(--au)}
+.chips{display:grid;gap:6px;margin:8px 0}.chip,.card{border-radius:14px;border:2px solid var(--c);background:#0a4a45cc;padding:6px 12px}
+.card{touch-action:none;cursor:grab;flex:1 1 200px}.card.sel{outline:3px solid var(--au)}.card.drag{position:relative;z-index:9;opacity:.85;box-shadow:0 8px 24px #000a}
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.zone{min-height:92px;border:2px dashed var(--t);border-radius:16px;padding:6px;display:grid;gap:6px;align-content:start}.zone i{font-style:normal;font-size:.85em;color:var(--g)}
+.msg{min-height:1.6em;color:#ffd9a0;margin:6px 0}
+.go{display:block;margin:8px auto 0;padding:10px 28px;border-radius:30px;border:0;font-weight:800;background:linear-gradient(90deg,var(--t),var(--g));color:#032;box-shadow:0 0 18px #19e3c388}.go[disabled]{opacity:.35;box-shadow:none}
+.claim{background:#5a1d1acc;border:2px solid #ff7a5c;border-radius:14px;padding:6px 12px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:.85em;margin:6px 0}td,th{border:1px solid #19e3c366;padding:3px 6px}
+.hint{background:#ffc83d22;border-radius:12px;padding:6px 10px;margin:6px 0}
+#ov{position:fixed;inset:0;display:grid;place-items:center;background:#02121188;padding:16px}#ov:empty{display:none}
+.big{max-width:560px;text-align:center;background:var(--glass);border:3px solid var(--au);border-radius:28px;padding:20px 24px;box-shadow:0 0 50px #ffc83d66;animation:pop .5s}
+.big h1{margin:0 0 6px;color:var(--au);font-size:1.5em}.letter{font-size:3.4em;color:var(--au);text-shadow:0 0 24px var(--au);line-height:1.2}
+body.ar #c,body.ar #bubble,body.ar #panel{display:none}body.ar{background:transparent}
+@media(max-width:620px){.logo{display:none}.slot{width:30px;height:36px}.ib{min-width:38px;height:38px}#vol{width:52px}#bubble{top:calc(max(8px,env(safe-area-inset-top)) + 54px);font-size:.9em;padding:6px 10px}#panel{max-height:48vh}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"><span class="logo">🧬 مُخْتَبَرُ الهُوِيَّاتِ الحَيَوَانِيَّةِ</span><div id="slots"></div>
+<button class="ib" id="mute" aria-label="كتم الصوت">🔊</button><input id="vol" type="range" min="0" max="1" step=".05" value=".7" aria-label="مستوى الصوت">
+<button class="ib" id="ar" hidden aria-label="الواقع المعزز">AR</button><button class="ib" id="re" aria-label="إعادة النشاط">↻</button></div>
+<div id="bubble"></div><div id="panel"></div><div id="ov"></div>
+<script type="module" src="js/main.js"></script></body></html>

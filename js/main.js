@@ -32,7 +32,7 @@ const LET=['ح','ي','و','ا','ن'];
 const cv=$('#c'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
 const S=new THREE.Scene(),BG=new THREE.Color(0x06403c);S.background=BG;S.fog=new THREE.Fog(0x06403c,14,40);
 const cam=new THREE.PerspectiveCamera(50,1,.1,100);cam.position.set(0,2.8,6.4);
-const ctl=new OrbitControls(cam,cv);Object.assign(ctl,{enablePan:false,minDistance:2.6,maxDistance:9.5,maxPolarAngle:1.52,enableDamping:true,autoRotateSpeed:.9});ctl.target.set(0,1.7,0);
+const ctl=new OrbitControls(cam,cv);Object.assign(ctl,{enablePan:false,minDistance:5.5,maxDistance:9.5,minPolarAngle:1.05,maxPolarAngle:1.52,minAzimuthAngle:-0.65,maxAzimuthAngle:0.65,enableDamping:true,autoRotateSpeed:.9});ctl.target.set(0,2.6,0);
 const hemi=new THREE.HemisphereLight(0xcffff0,0x0b4a40,1.25),sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(4,8,5);
 const pT=new THREE.PointLight(0x19e3c3,40,16),pG=new THREE.PointLight(0xffc83d,30,14);pT.position.set(-4,4,2);pG.position.set(4,3,3);S.add(hemi,sun,pT,pG);
 const M=(c,e=0,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.45,metalness:.2,emissive:e,emissiveIntensity:e?1:0,...o});
@@ -47,7 +47,7 @@ for(let i=0;i<8;i++){const a=i/8*6.283,x=Math.sin(a)*11,z=-Math.cos(a)*11;
  if(i%2==0){const w=add(new THREE.PlaneGeometry(4,3),M(0x7dff8a,0x19e3c3,{transparent:true,opacity:.25}),Math.sin(a+.4)*13,3.5,-Math.cos(a+.4)*13);w.lookAt(0,3.5,0)}}
 add(new THREE.CylinderGeometry(1.9,2.2,.6,48),M(0x0f7a6b,0,{metalness:.6}),0,.3,0);
 add(new THREE.TorusGeometry(1.95,.08,10,64),M(0xffc83d,0xffc83d),0,.62,0).rotation.x=Math.PI/2;
-add(new THREE.CylinderGeometry(1.85,1.85,3.9,48,1,true),M(0x9dfff0,0x19e3c3,{transparent:true,opacity:.1,side:THREE.DoubleSide}),0,2.6,0);
+add(new THREE.CylinderGeometry(1.85,1.85,3.9,48,1,true),M(0x9dfff0,0x19e3c3,{transparent:true,opacity:.045,depthWrite:false,side:THREE.DoubleSide}),0,2.6,0);
 add(new THREE.CylinderGeometry(2.1,2.1,.2,48),M(0x0f7a6b,0,{metalness:.6}),0,4.6,0);
 const beam=add(new THREE.TorusGeometry(1.8,.05,8,64),new THREE.MeshBasicMaterial({color:0x19e3c3,transparent:true}),0,.7,0);beam.rotation.x=Math.PI/2;beam.visible=false;beam.userData.t=1;
 const beamDisc=add(new THREE.CircleGeometry(1.8,48),new THREE.MeshBasicMaterial({color:0x19e3c3,transparent:true,opacity:.2,side:THREE.DoubleSide}),0,.7,0);beamDisc.rotation.x=Math.PI/2;beamDisc.visible=false;
@@ -77,10 +77,11 @@ let conf=null;
 /* ============ المجسمات ============ */
 const holder=new THREE.Group();holder.position.y=2.6;S.add(holder);const cache={};let cur=null,popT=1;
 function fit(obj,cfg){const g=new THREE.Group(),i=new THREE.Group();i.add(obj);g.add(i);i.rotation.set(...cfg.rotation.map(d=>d*Math.PI/180));
- let b=new THREE.Box3().setFromObject(i),s=cfg.size*cfg.scale/Math.max(...b.getSize(new THREE.Vector3()).toArray());i.scale.setScalar(s);b=new THREE.Box3().setFromObject(i);i.position.sub(b.getCenter(new THREE.Vector3()));g.position.set(...cfg.position);return g}
+ obj.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();o.computeBoundingSphere();}}});
+ g.updateMatrixWorld(true);let b=new THREE.Box3().setFromObject(i,true);const d=b.getSize(new THREE.Vector3()).length();if(!Number.isFinite(d)||d<1e-8)throw Error('Invalid model bounds');i.scale.setScalar(cfg.size*cfg.scale/d);g.updateMatrixWorld(true);b=new THREE.Box3().setFromObject(i,true);i.position.sub(b.getCenter(new THREE.Vector3()));g.position.set(...cfg.position);return g}
 function getAnimal(id){if(cache[id])return cache[id];const cfg=MODELS[id],w=new THREE.Group();cache[id]=w;w.add(fit(build(id,M),cfg));
- if(cfg.file)new GLTFLoader().load(cfg.file,gl=>{w.clear();w.add(fit(gl.scene,cfg))},undefined,()=>console.warn('تعذّر تحميل',cfg.file,'— يُستخدم المجسم المؤقت'));return w}
-function showAnimal(id){if(cur)holder.remove(cur);cur=id?getAnimal(id):null;if(cur){holder.add(cur);popT=0}}
+ if(cfg.file)new GLTFLoader().load(cfg.file,gl=>{try{const fitted=fit(gl.scene,cfg);w.clear();w.add(fitted)}catch(e){console.warn(cfg.file,e)}},undefined,e=>console.warn('تعذّر تحميل',cfg.file,e));return w}
+function showAnimal(id){if(cur)holder.remove(cur);cur=id?getAnimal(id):null;if(cur){holder.rotation.set(0,0,0);holder.add(cur);popT=0}}
 
 /* ============ الحالة والتحكم ============ */
 let st,sel=null,busy=false;
@@ -110,7 +111,7 @@ const ACT={
  vis(k){const v=VIS[st.v];if(!st.vt)st.tot++;if(k==v.a){if(!st.vt)st.first++;st.vt=0;A.fix();say('صَحِيحٌ! '+v.w,'ok');P.querySelectorAll('button').forEach(b=>b.disabled=true);st.v++;if(st.v<4)setTimeout(visUI,1800);else{setTimeout(()=>{A.code();st.code.push(LET[4]);slots();P.innerHTML=''},1200);setTimeout(finale,2600)}}
   else{st.vt=1;A.bad();say('اُنْظُرْ إِلَى الأَدِلَّةِ مَرَّةً أُخْرَى!','bad');visUI(0,'فَكِّرْ: هَلْ لَهُ عَمُودٌ فَقَرِيٌّ؟ وَكَمْ رِجْلًا لَهُ؟')}},
  again(){reset()}};
-function beginAnimal(){const a=AN[st.i];showAnimal(a.id);ctl.target.set(0,1.7,0);say(`اِفْحَصْ ${a.n} بِأَدَوَاتِ كَشْفِ الأَسْرَارِ. لَنْ أُخْبِرَكَ مَجْمُوعَتَهُ!`);scanUI()}
+function beginAnimal(){const a=AN[st.i];showAnimal(a.id);ctl.target.set(0,2.6,0);say(`اِفْحَصْ ${a.n} بِأَدَوَاتِ كَشْفِ الأَسْرَارِ. لَنْ أُخْبِرَكَ مَجْمُوعَتَهُ!`);scanUI()}
 function scanUI(){const a=AN[st.i],n=st.sc.size;P.innerHTML=`<h2>🔍 جِهَازُ كَشْفِ الأَسْرَارِ: اِفْحَصْ ${a.n}</h2><div class=tools>${Object.entries(TOOLS).map(([k,t])=>`<button class="tool ${st.sc.has(k)?'done':''}" data-a=tool data-v=${k} style="--c:${t[2]}"><b>${t[0]}</b>${t[1]}${st.sc.has(k)?' ✓':''}</button>`).join('')}</div><div class=chips>${[...st.sc].map(k=>`<div class=chip style="--c:${TOOLS[k][2]}">${TOOLS[k][0]} ${a.ev[k]}</div>`).join('')}</div><button class=go data-a=toSort ${n<3?'disabled':''}>${n<3?'اِفْحَصْ ٣ أَدَوَاتٍ عَلَى الأَقَلِّ':'حَلِّلِ الأَدِلَّةَ ◀'}</button>`}
 const cardH=id=>{const t=TOOLS[id]||DEC[id];return `<div class="card${sel==id?' sel':''}" data-id=${id} style="--c:${t[2]}">${t[0]} ${AN[st.i].ev[id]}</div>`};
 function sortUI(msg){const all=st.cards.every(id=>st.pl[id]);const z=k=>st.cards.filter(id=>st.pl[id]==k).map(cardH).join('');
@@ -157,7 +158,7 @@ addEventListener('resize',size);size();
 const clk=new THREE.Clock();let idle=0;ctl.addEventListener('start',()=>{idle=0;ctl.autoRotate=false});
 R.setAnimationLoop((_,frame)=>{const dt=Math.min(clk.getDelta(),.05),t=clk.elapsedTime;
  if(frame&&hts){const r=frame.getHitTestResults(hts);if(r.length){ret.visible=true;ret.matrix.fromArray(r[0].getPose(R.xr.getReferenceSpace()).transform.matrix)}else ret.visible=false}
- idle+=dt;if(idle>4)ctl.autoRotate=true;ctl.update();
+ idle+=dt;ctl.autoRotate=false;ctl.update();if(idle>4 && !R.xr.isPresenting)holder.rotation.y+=dt*.35;
  holder.position.y=2.6+Math.sin(t*1.5)*.08;if(popT<1){popT=Math.min(1,popT+dt*2.5);holder.scale.setScalar(1-Math.pow(1-popT,3)+.001)}else holder.scale.setScalar(1);
  robot.position.y=Math.sin(t*2)*.12;robot.rotation.y=.7+Math.sin(t*.8)*.2;ant.scale.setScalar(1+Math.sin(t*6)*.3);if(conf){robot.rotation.y+=t*3;0}
  const b=beam.userData;if(b.t<1){b.t+=dt/1.1;beam.visible=beamDisc.visible=true;beam.position.y=beamDisc.position.y=.7+b.t*3.6;beam.material.color.set(b.c);beamDisc.material.color.set(b.c);beam.material.opacity=1-b.t*.6;holder.rotation.y+=dt*4}else beam.visible=beamDisc.visible=false;
